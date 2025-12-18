@@ -1,36 +1,74 @@
-<h3 align='center'>PinMe：磁贴截屏识别 → Flyme 实况通知 / 桌面插件</h3>
+# Phobox：您的智能屏幕记忆与闪记助手
 
-包名（`applicationId`）：`com.brycewg.pinme`
+<p align="center">
+  <img src="app/src/main/ic_launcher-playstore.png" width="100" height="100" alt="Phobox Logo">
+</p>
 
-## 功能
+<p align="center">
+  <b>截图即记录，AI 帮您整理一切。</b><br>
+  从取件码、车票到文章摘要、视频灵感，一键截图，自动分类，永久珍藏。
+</p>
 
-- 控制中心磁贴一键触发：请求一次截屏权限并抓取当前屏幕。
-- 调用 vLLM（OpenAI 兼容接口）进行识别与关键信息抽取（例如取餐码、乘车信息等）。
-- 结果同步到 Flyme 实况通知（胶囊）与普通通知。
-- 桌面插件（Glance AppWidget）展示最近识别内容。
-- 自定义识别类型与模型提供商（智谱 AI / 硅基流动 / 自定义）。
-- 可选静默截图：无障碍服务 / Root（两者互斥）。
+---
 
-## 使用
+## ✨ 核心亮点
 
-1. 打开应用 → `设置`：配置 `Model` / `API Key`（默认使用智谱渠道,可以免费调用 glm-4v-flash）。
-2. 系统里编辑控制中心，把 `PinMe` 磁贴拖进去。
-3. 点击磁贴：首次会弹出系统截屏授权；识别完成后会推送通知并刷新桌面插件。
-4. 无障碍服务 / Root：可选，开启后静默截图，无需每次申请录屏权限（Root 模式需要设备已 root，并授予 PinMe 超级用户权限）。
+### 1. 智能双流分类
+Phobox 不仅仅是一个取件码记录器，它现在拥有两个独立的大脑：
+*   **收藏 (Collections)**：自动识别 **取件码、核销码、电影票、车票**。精准提取关键信息，以卡片形式展示，并在桌面小组件和实况通知中高亮显示。
+*   **闪记 (Flash Memo)**：自动识别 **文章、视频、图片灵感**。AI 自动生成精美摘要，保留原图快照，收纳进专属的“闪记”空间，打造您的碎片化知识库。
 
-## 配置
+### 2. 液态玻璃 UI (Liquid Glass UI)
+全新设计的用户界面，带来极致的视觉享受：
+*   **流体背景**：随时间流动的极光背景，冷暖色调智能切换（收藏页冷静蓝紫，闪记页温暖橙粉）。
+*   **磨砂玻璃**：卡片与导航栏采用高斯模糊与半透明设计，通透且富有质感。
+*   **丝滑交互**：流畅的侧滑删除、点击展开详情页动画，每一个操作都自然顺滑。
 
-1. 启动软件,允许通知权限
-2. 进入设置页配置模型 API,推荐使用智谱的免费模型 glm-4v-flash,速度快,效果稳.注册并申请:https://bigmodel.cn/usercenter/proj-mgmt/apikeys
-3. 可以将快捷方式发送到桌面,使用快捷小窗触发截图
-4. 可以固定磁贴到控制中心,触发截图
+### 3. 全能详情页
+*   **原图快照**：不仅有 AI 提取的文字，我们还为您保存了**原始截图**。随时回溯原始信息，不再担心 AI 遗漏细节。
+*   **长文摘要**：对于长文章，提供完整的 AI 摘要阅读体验。
+*   **原文链接**：(Coming Soon) 智能提取截图中的链接，一键跳转回原网页。
 
-## 致谢
+### 4. 强大的基础功能
+*   **控制中心磁贴**：下拉通知栏，点击磁贴即可一键截图识别。
+*   **实况通知 (Flyme 适配)**：关键信息（如取件码）直接挂载在系统状态栏，抬手可见。
+*   **桌面小组件**：无需打开 App，桌面直接查看最新的一条记录。
+*   **静默截图**：支持无障碍服务或 Root 模式，无需每次确认录屏权限。
 
-- 感谢 [StarSchedule](https://github.com/lightStarrr/starSchedule) 提供的 Flyme 实况通知调用参考。
-- 感谢群友 Ruyue 提供的实况通知代码支持。
+---
 
-## 赞赏
+## 🚀 快速开始
 
-开源项目开发不易，喜欢我的项目可以请我喝一杯咖啡~
-<img width="1213" height="1213" alt="mm_reward_qrcode_1765881183724" src="https://github.com/user-attachments/assets/6b9ba58a-d0c0-4cd9-85a8-0aabc70d9697" />
+1.  **安装应用**：下载并安装 Phobox。
+2.  **配置 AI**：
+    *   打开 App -> 设置 -> 配置 API Key。
+    *   默认推荐使用 **智谱 AI (GLM-4V-Flash)**，免费且速度极快。
+    *   注册地址：[智谱 AI 开放平台](https://bigmodel.cn/usercenter/proj-mgmt/apikeys)
+3.  **添加磁贴**：下拉系统状态栏 -> 编辑 -> 将 **Phobox** 磁贴拖入常用区域。
+4.  **开始使用**：
+    *   看到取件码？下拉点击磁贴 -> 自动存入 **[收藏]**。
+    *   看到好文章？下拉点击磁贴 -> 自动存入 **[闪记]**。
+
+---
+
+## 🛠️ 技术栈
+
+*   **语言**：Kotlin
+*   **UI 框架**：Jetpack Compose (Material3)
+*   **架构**：MVVM + Clean Architecture
+*   **数据库**：Room Database
+*   **AI 模型**：vLLM / OpenAI Compatible API (GLM-4V)
+*   **异步处理**：Coroutines + Flow
+
+---
+
+## 📄 开源协议
+
+本项目基于 Apache License 2.0 协议开源。
+基于 [PinMe](https://github.com/BryceWG/PinMe) 项目二次开发，感谢原作者的杰出工作。
+
+---
+
+<p align="center">
+  Made with ❤️ by Phobox Team
+</p>
