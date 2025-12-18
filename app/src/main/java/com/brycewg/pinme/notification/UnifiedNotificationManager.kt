@@ -140,7 +140,8 @@ class UnifiedNotificationManager(private val context: Context) {
         capsuleColor: String? = null,
         emoji: String? = null,
         qrBitmap: Bitmap? = null,
-        extractId: Long
+        extractId: Long,
+        shortTitle: String? = null
     ) {
         addActiveNotification(extractId)
         val notificationId = getNotificationId(extractId)
@@ -153,7 +154,8 @@ class UnifiedNotificationManager(private val context: Context) {
                 emoji = emoji,
                 qrBitmap = qrBitmap,
                 notificationId = notificationId,
-                extractId = extractId
+                extractId = extractId,
+                shortTitle = shortTitle
             )
         } else {
             showNormalNotification(
@@ -230,7 +232,8 @@ class UnifiedNotificationManager(private val context: Context) {
         emoji: String? = null,
         qrBitmap: Bitmap? = null,
         notificationId: Int,
-        extractId: Long
+        extractId: Long,
+        shortTitle: String? = null
     ) {
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -256,7 +259,8 @@ class UnifiedNotificationManager(private val context: Context) {
         val capsuleBundle = Bundle().apply {
             putInt("notification.live.capsuleStatus", 1)
             putInt("notification.live.capsuleType", 3)
-            putString("notification.live.capsuleContent", content)
+            // 胶囊内容优先使用短标题
+            putString("notification.live.capsuleContent", shortTitle ?: title)
             // 使用圆环图标
             val drawable = ContextCompat.getDrawable(context, R.drawable.ic_capsule_ring)?.mutate()
             if (drawable != null) {
@@ -289,10 +293,12 @@ class UnifiedNotificationManager(private val context: Context) {
         // 计算撕开区域的混合颜色（40% 胶囊色 + 60% 白色）
         val tearAreaColor = blendWithWhite(capsuleBgColor.toColorInt())
 
+        val displayTitle = shortTitle ?: title
+
         // 根据是否有二维码选择不同的布局
         val remoteViews = if (qrBitmap != null) {
             RemoteViews(context.packageName, R.layout.live_notification_qrcode_card).apply {
-                setTextViewText(R.id.live_title, title)
+                setTextViewText(R.id.live_title, displayTitle)
                 setTextViewText(R.id.location, content)
                 setTextViewText(R.id.live_time, timeText)
                 setImageViewBitmap(R.id.qr_code_image, qrBitmap)
@@ -303,7 +309,7 @@ class UnifiedNotificationManager(private val context: Context) {
             }
         } else {
             RemoteViews(context.packageName, R.layout.live_notification_card).apply {
-                setTextViewText(R.id.live_title, title)
+                setTextViewText(R.id.live_title, displayTitle)
                 setTextViewText(R.id.location, content)
                 setTextViewText(R.id.live_time, timeText)
                 setTextViewText(R.id.live_icon, emoji ?: "❌")

@@ -73,11 +73,13 @@ class ExtractWorkflow(
             content = parsed.content,
             emoji = parsed.emoji,
             category = parsed.category,
+            shortTitle = parsed.shortTitle, // Added shortTitle mapping
             imagePath = imagePath, // Save path
             url = null, // Future: extract URL from text or accessibility
             source = "screen",
             rawModelOutput = modelOutput,
-            createdAtMillis = System.currentTimeMillis()
+            createdAtMillis = System.currentTimeMillis(),
+            summary = parsed.summary // Added summary mapping
         )
 
         val id = dao.insertExtract(entity)
@@ -186,9 +188,6 @@ class ExtractWorkflow(
     }
 
     private fun buildTextSystemPrompt(marketItems: List<MarketItemEntity>): String {
-        // ... (省略部分，为了简单，我们可以复用 buildSystemPrompt 的大部分逻辑，或者单独优化)
-        // 这里为了快速实现，我将只修改 buildSystemPrompt，因为 buildTextSystemPrompt 用于纯文本，不太涉及截图的复杂分类
-        // 但最好也保持一致。
         return buildSystemPrompt(marketItems) // 临时复用
     }
 
@@ -221,19 +220,26 @@ $typesSection
    
 2. **内容闪记 (memo)**：
    - **文章/新闻**：title=文章标题, content=摘要或关键句, emoji=📰
-   - **视频**：title=视频标题, content=发布者或来源, emoji=�
-   - **图片/生活**：title=图片主题, content=画面描述或文字提取, emoji=�️
-   - **其他文本**：title=主题, content=内容摘要, emoji=�
+   - **视频**：title=视频标题, content=发布者或来源, emoji=🎬
+   - **图片/生活**：title=图片主题, content=画面描述或文字提取, emoji=🖼️
+   - **其他文本**：title=主题, content=内容摘要, emoji=📝
+
+3. **短标题 (short_title)**：
+   - **卡券类 (card)**：与 title 保持一致或微调，如"取餐码"。
+   - **闪记类 (memo)**：必须生成。**极简概括**，严格限制在 10 个汉字以内。如"AIGC 流量报告"。
+
+4. **详细摘要 (summary)**：
+   - **卡券类 (card)**：与 content 保持一致或简要说明。
+   - **闪记类 (memo)**：必须生成。**内容详实**，总结核心观点或画面细节，字数必须超过 50 字。
 
 ## 输出格式
-仅输出 JSON：
-{"title":"标题","content":"内容","emoji":"图标","category":"card 或 memo"}
+仅输出纯 JSON 字符串，**不要**包含 markdown 格式（如 ```json），**不要**在末尾添加逗号：
+{"title":"标题","short_title":"短标题","content":"简要内容/提取码","summary":"详细摘要","emoji":"图标","category":"card 或 memo"}
 
 ## 示例
-{"title":"取餐码","content":"A128","emoji":"☕","category":"card"}
-{"title":"深度学习入门","content":"本文介绍了神经网络的基础原理...","emoji":"📰","category":"memo"}
-{"title":"搞笑猫咪合集","content":"发布者：萌宠TV","emoji":"🎬","category":"memo"}
-{"title":"风景","content":"日落时的海边沙滩","emoji":"🖼️","category":"memo"}
+{"title":"取餐码","short_title":"取餐码","content":"A128","summary":"A128","emoji":"☕","category":"card"}
+{"title":"深度学习入门：从零开始理解神经网络","short_title":"深度学习入门","content":"本文介绍了神经网络的基础原理...","summary":"本文深入浅出地讲解了深度学习的基础概念，包括神经元模型、前向传播与反向传播算法。文章还探讨了 CNN 和 RNN 在图像与自然语言处理中的应用，适合初学者入门阅读。","emoji":"📰","category":"memo"}
+{"title":"2025年中国移动互联网AIGC赛道流量报告","short_title":"AIGC 流量报告","content":"本报告分析了...","summary":"报告指出，2025年前10个月，AIGC赛道进入规模化应用期，用户规模达数亿，市场渗透率突破30%。核心增长点在于文生图与智能助手领域，同时企业端付费意愿显著提升。","emoji":"📰","category":"memo"}
         """.trimIndent()
     }
 }

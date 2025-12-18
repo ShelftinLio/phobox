@@ -32,7 +32,7 @@
                 android:maxLines="1"
                 android:text="@string/class_example"
                 android:textColor="@color/live_title_color"
-                android:textSize="24sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -42,7 +42,7 @@
                 android:maxLines="1"
                 android:text="@string/upcomingClassText"
                 android:textColor="@color/live_low_text"
-                android:textSize="16sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/live_time"
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="@color/live_time"
-                android:textSize="20sp" />
+                android:textSize="16sp" />
         </LinearLayout>
 
         <!-- 第二行：取件码内容 -->
@@ -64,7 +64,7 @@
             android:maxLines="1"
             android:text="@string/location_example"
             android:textColor="@color/live_title_color"
-            android:textSize="30sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -93,6 +93,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:textSize="48sp" />
+            android:textSize="36sp" />
     </FrameLayout>
 </LinearLayout>

@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -361,18 +362,19 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
     val context = LocalContext.current
     val time = DateFormat.format("MM-dd HH:mm", item.createdAtMillis).toString()
     val shape = RoundedCornerShape(24.dp) // 更圆润
+    
+    // 侧滑删除状态
     val density = LocalDensity.current
-    val revealWidthPx = with(density) { 72.dp.toPx() }
-
-    val swipeState = remember(revealWidthPx) {
-        androidx.compose.foundation.gestures.AnchoredDraggableState(
+    val revealWidthPx = with(density) { 80.dp.toPx() } // 增加一点宽度
+    val swipeState = remember {
+        androidx.compose.foundation.gestures.AnchoredDraggableState<MemoCardSwipeState>(
             initialValue = MemoCardSwipeState.Closed,
             anchors = DraggableAnchors {
                 MemoCardSwipeState.Closed at 0f
                 MemoCardSwipeState.Open at revealWidthPx
             },
             positionalThreshold = { distance: Float -> distance * 0.5f },
-            velocityThreshold = { with(density) { 120.dp.toPx() } },
+            velocityThreshold = { with(density) { 100.dp.toPx() } },
             snapAnimationSpec = androidx.compose.animation.core.spring(),
             decayAnimationSpec = androidx.compose.animation.core.exponentialDecay()
         )
@@ -380,12 +382,17 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
 
     Box(modifier = Modifier.fillMaxWidth()) {
         // 背景删除按钮区域
+        // 使用 alpha 避免在卡片关闭时透过半透明卡片看到红色背景
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .graphicsLayer { 
+                    val offset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
+                    alpha = (offset / revealWidthPx).coerceIn(0f, 1f)
+                }
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.errorContainer)
-                .padding(start = 12.dp),
+                .padding(start = 16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             IconButton(onClick = onDelete) {
@@ -402,12 +409,14 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(swipeState.offset.roundToInt(), 0) }
+                .offset { 
+                    val offset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
+                    IntOffset(offset.roundToInt(), 0) 
+                }
                 .anchoredDraggable(state = swipeState, orientation = Orientation.Horizontal),
             shape = shape,
-            color = Color.White.copy(alpha = 0.60f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)),
-            shadowElevation = 6.dp
+            color = Color.White, // 纯白不透明
+            shadowElevation = 4.dp // 适中阴影
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -417,14 +426,26 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    // 左侧 Emoji 头像
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .background(
+                                color = Color(0xFFF7F8FA), // 极淡灰色背景
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = item.emoji ?: "📝",
+                            fontSize = 24.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
                     Text(
-                        text = item.emoji ?: "📝",
-                        fontSize = 20.sp,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    // 修改：标题限制 8 个字
-                    Text(
-                        text = if (item.title.length > 8) item.title.take(8) else item.title,
+                        text = item.shortTitle ?: item.title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -438,6 +459,8 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
                     )
                 }
                 
+                // 隐藏内容预览，保持界面整洁
+                /*
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // 内容：支持更多行数显示
@@ -449,8 +472,9 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
                     maxLines = 4, // 限制显示的行数，避免太长
                     overflow = TextOverflow.Ellipsis
                 )
+                */
                 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // 底部操作栏
                 Row(

@@ -1,9 +1,15 @@
 package com.brycewg.pinme
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.mutableStateOf
 import com.brycewg.pinme.ui.layouts.DetailScreen
 import android.Manifest
@@ -359,46 +365,68 @@ private fun AppRoot() {
     var selectedTab by remember { mutableIntStateOf(0) }
     var detailItem by remember { mutableStateOf<ExtractEntity?>(null) }
     
-    // 如果有详情页，显示详情页，否则显示主页面
-    if (detailItem != null) {
-        DetailScreen(
-            item = detailItem!!,
-            onBack = { detailItem = null }
-        )
-    } else {
-        Scaffold(
-            bottomBar = {
-                NavigationBar(
-                    containerColor = Color.White.copy(alpha = 0.8f),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    tonalElevation = 8.dp
-                ) {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Rounded.Favorite, contentDescription = null) },
-                        label = { Text("收藏") }
+    // 详情页切换动画
+    AnimatedContent(
+        targetState = detailItem,
+        transitionSpec = {
+            if (targetState != null) {
+                // 打开详情页：淡入 + 放大 + 展开 (Slow Unfold)
+                (fadeIn(animationSpec = tween(300)) + 
+                 scaleIn(initialScale = 0.95f, animationSpec = tween(300)) +
+                 expandVertically(expandFrom = Alignment.CenterVertically, animationSpec = tween(300)))
+                    .togetherWith(fadeOut(animationSpec = tween(300)))
+            } else {
+                // 关闭详情页：淡出 + 缩小 + 收缩
+                fadeIn(animationSpec = tween(300))
+                    .togetherWith(
+                        fadeOut(animationSpec = tween(300)) + 
+                        scaleOut(targetScale = 0.95f, animationSpec = tween(300)) +
+                        shrinkVertically(shrinkTowards = Alignment.CenterVertically, animationSpec = tween(300))
                     )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Rounded.EditNote, contentDescription = null) },
-                        label = { Text("闪记") }
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        icon = { Icon(Icons.Rounded.AccountCircle, contentDescription = null) },
-                        label = { Text("我的") }
-                    )
-                }
             }
-        ) { padding ->
-            Box(modifier = Modifier.padding(padding)) {
-                when (selectedTab) {
-                    0 -> ExtractHome(onItemClick = { detailItem = it })
-                    1 -> MemoScreen(onItemClick = { detailItem = it })
-                    else -> AppSettings()
+        },
+        label = "DetailAnimation"
+    ) { item ->
+        if (item != null) {
+            DetailScreen(
+                item = item,
+                onBack = { detailItem = null }
+            )
+        } else {
+            Scaffold(
+                bottomBar = {
+                    NavigationBar(
+                        containerColor = Color.White.copy(alpha = 0.8f),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        tonalElevation = 8.dp
+                    ) {
+                        NavigationBarItem(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            icon = { Icon(Icons.Rounded.Favorite, contentDescription = null) },
+                            label = { Text("收藏") }
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            icon = { Icon(Icons.Rounded.EditNote, contentDescription = null) },
+                            label = { Text("闪记") }
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == 2,
+                            onClick = { selectedTab = 2 },
+                            icon = { Icon(Icons.Rounded.AccountCircle, contentDescription = null) },
+                            label = { Text("我的") }
+                        )
+                    }
+                }
+            ) { padding ->
+                Box(modifier = Modifier.padding(padding)) {
+                    when (selectedTab) {
+                        0 -> ExtractHome(onItemClick = { detailItem = it })
+                        1 -> MemoScreen(onItemClick = { detailItem = it })
+                        else -> AppSettings()
+                    }
                 }
             }
         }

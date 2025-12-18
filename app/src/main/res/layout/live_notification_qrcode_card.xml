@@ -24,7 +24,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/live_title_color"
-            android:textSize="24sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
@@ -34,7 +34,7 @@
             android:layout_marginTop="4dp"
             android:maxLines="1"
             android:textColor="@color/live_time"
-            android:textSize="16sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/location"
@@ -45,7 +45,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:textColor="@color/live_title_color"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 中间：锯齿分隔线（无边距，完全填充高度） -->

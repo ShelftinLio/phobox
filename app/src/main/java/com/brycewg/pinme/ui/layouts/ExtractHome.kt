@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -405,18 +406,19 @@ private fun ExtractCard(
     val time = DateFormat.format("MM-dd HH:mm", item.createdAtMillis).toString()
     val pinTimeText = DateFormat.format("HH:mm", item.createdAtMillis).toString()
     val shape = RoundedCornerShape(20.dp) // 更圆润的角
+    
+    // 侧滑删除状态
     val density = LocalDensity.current
-    val revealWidthPx = with(density) { 72.dp.toPx() }
-
-    val swipeState = remember(revealWidthPx) {
-        androidx.compose.foundation.gestures.AnchoredDraggableState(
+    val revealWidthPx = with(density) { 80.dp.toPx() } // 增加一点宽度
+    val swipeState = remember {
+        androidx.compose.foundation.gestures.AnchoredDraggableState<ExtractCardSwipeState>(
             initialValue = ExtractCardSwipeState.Closed,
             anchors = DraggableAnchors {
                 ExtractCardSwipeState.Closed at 0f
                 ExtractCardSwipeState.Open at revealWidthPx
             },
             positionalThreshold = { distance: Float -> distance * 0.5f },
-            velocityThreshold = { with(density) { 120.dp.toPx() } },
+            velocityThreshold = { with(density) { 100.dp.toPx() } },
             snapAnimationSpec = androidx.compose.animation.core.spring(),
             decayAnimationSpec = androidx.compose.animation.core.exponentialDecay()
         )
@@ -424,12 +426,17 @@ private fun ExtractCard(
 
     Box(modifier = Modifier.fillMaxWidth()) {
         // 背景删除按钮区域
+        // 使用 alpha 避免在卡片关闭时透过半透明卡片看到红色背景
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .graphicsLayer { 
+                    val offset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
+                    alpha = (offset / revealWidthPx).coerceIn(0f, 1f)
+                }
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.errorContainer)
-                .padding(start = 12.dp),
+                .padding(start = 16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             IconButton(onClick = onDelete) {
@@ -441,34 +448,38 @@ private fun ExtractCard(
             }
         }
 
-        // 卡片主体 - 增强玻璃质感
+        // 卡片主体 - 纯色极简风格
         Surface(
             onClick = onClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .offset { IntOffset(swipeState.offset.roundToInt(), 0) }
+                .offset { 
+                    val offset = if (swipeState.offset.isNaN()) 0f else swipeState.offset
+                    IntOffset(offset.roundToInt(), 0) 
+                }
                 .anchoredDraggable(state = swipeState, orientation = Orientation.Horizontal),
             shape = shape,
-            color = Color.White.copy(alpha = 0.60f), // 降低不透明度，透出背景
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.7f)), // 增强白色描边
-            shadowElevation = 6.dp // 增加阴影
+            color = Color.White, // 纯白不透明
+            shadowElevation = 4.dp // 适中阴影
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 // 左侧 Emoji 头像
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                    modifier = Modifier.size(48.dp)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            color = Color(0xFFF7F8FA), // 极淡灰色背景
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = emoji ?: "📄",
-                            fontSize = 24.sp
-                        )
-                    }
+                    Text(
+                        text = emoji ?: "📄",
+                        fontSize = 24.sp
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -484,10 +495,14 @@ private fun ExtractCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = item.title,
+                            text = item.shortTitle ?: item.title,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = time,
                             style = MaterialTheme.typography.labelSmall,
@@ -495,6 +510,8 @@ private fun ExtractCard(
                         )
                     }
 
+                    // 隐藏内容预览，保持界面整洁
+                    /*
                     Text(
                         text = item.content,
                         style = MaterialTheme.typography.bodyMedium,
@@ -502,6 +519,7 @@ private fun ExtractCard(
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
+                    */
                     
                     // 操作按钮行
                     Row(

@@ -118,18 +118,31 @@ fun DetailScreen(item: ExtractEntity, onBack: () -> Unit) {
                         .fillMaxWidth()
                         .padding(16.dp),
                     shape = RoundedCornerShape(24.dp),
-                    color = Color.White.copy(alpha = 0.65f),
-                    shadowElevation = 8.dp
+                    color = Color.White, // 纯白不透明
+                    shadowElevation = 4.dp // 适中阴影
                 ) {
                     Column(modifier = Modifier.padding(24.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(text = item.emoji ?: "📝", fontSize = 28.sp)
-                            Spacer(modifier = Modifier.width(12.dp))
+                            // Emoji 背景
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .background(
+                                        color = Color(0xFFF7F8FA), // 极淡灰色背景
+                                        shape = CircleShape
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(text = item.emoji ?: "📝", fontSize = 28.sp)
+                            }
+                            
+                            Spacer(modifier = Modifier.width(16.dp))
+                            
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.Black.copy(alpha = 0.8f)
+                                color = Color.Black.copy(alpha = 0.9f)
                             )
                         }
                         
@@ -137,8 +150,12 @@ fun DetailScreen(item: ExtractEntity, onBack: () -> Unit) {
                         Text(text = time, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                         
                         Spacer(modifier = Modifier.height(16.dp))
+                        
+                        // 优先显示详细摘要，如果没有则显示原内容
+                        val displayContent = if (!item.summary.isNullOrBlank()) item.summary else item.content
+                        
                         Text(
-                            text = item.content,
+                            text = displayContent,
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.Black.copy(alpha = 0.8f),
                             lineHeight = 28.sp
@@ -176,7 +193,7 @@ fun DetailScreen(item: ExtractEntity, onBack: () -> Unit) {
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 32.dp),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = Color.White, // 纯白不透明
                         shadowElevation = 4.dp
                     ) {
                         Image(

@@ -57,8 +57,26 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pinme" android:host="capture" />
+                <!-- 兼容用户手误输入的 prime -->
+                <data android:scheme="prime" android:host="capture" />
             </intent-filter>
         </activity>
+
+        <!-- 桌面快捷方式别名 -->
+        <activity-alias
+            android:name=".CaptureShortcut"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/shortcut_capture_short"
+            android:targetActivity=".capture.CaptureActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <receiver android:name=".widget.PinMeWidgetReceiver"
             android:exported="true">

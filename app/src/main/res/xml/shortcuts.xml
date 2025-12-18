@@ -8,7 +8,6 @@
         android:shortcutLongLabel="@string/shortcut_capture_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.brycewg.pinme"
             android:targetClass="com.brycewg.pinme.capture.CaptureActivity" />
     </shortcut>
 </shortcuts>
