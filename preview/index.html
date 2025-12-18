@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phobox UI Preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* 手机外壳模拟 */
+        .mobile-frame {
+            width: 375px;
+            height: 812px;
+            background-color: #000; /* 边框改黑，对比更强 */
+            border-radius: 50px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 8px solid #333;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            /* 内部流体背景 */
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            background-color: #1a1a1a; /* 深色底，突出玻璃感 */
+        }
+        
+        /* 动态流体背景层 */
+        .fluid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(69, 104, 220, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 90% 60%, rgba(176, 106, 179, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 30% 80%, rgba(255, 75, 31, 0.3) 0%, transparent 40%);
+            filter: blur(30px);
+        }
+
+        /* 顶部刘海/状态栏区域 */
+        .status-bar {
+            height: 44px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #fff;
+            z-index: 10;
+            background: transparent;
+        }
+
+        /* 主内容区域 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            position: relative;
+            padding-bottom: 90px;
+            z-index: 1;
+        }
+
+        /* 搜索栏区域 */
+        .search-section {
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            /* 顶部渐变遮罩 */
+            mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+        }
+
+        .search-bar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            height: 48px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-icon {
+            margin-right: 12px;
+            font-size: 18px;
+            opacity: 0.7;
+        }
+
+        /* 列表区域 */
+        .list-container {
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 玻璃态卡片样式 */
+        .card {
+            background: rgba(255, 255, 255, 0.1); /* 极低透明度白色 */
+            backdrop-filter: blur(20px) saturate(180%); /* 高斯模糊 + 饱和度提升 */
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            border: 1px solid rgba(255, 255, 255, 0.2); /* 细微白边 */
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15); /* 柔和投影 */
+            transition: transform 0.2s;
+            color: #fff;
+        }
+
+        .card:active {
+            transform: scale(0.98);
+        }
+
+        .card-icon-container {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px; /* 方圆形 */
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            margin-right: 16px;
+            flex-shrink: 0;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.05);
+        }
+
+        .card-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            letter-spacing: 0.3px;
+        }
+
+        .card-time {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            font-weight: 500;
+        }
+
+        .card-body {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.5;
+            margin-bottom: 8px;
+            font-weight: 400;
+        }
+
+        /* 操作按钮行 */
+        .action-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-top: 4px;
+        }
+
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.05);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.8);
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* 悬浮按钮 (FAB) */
+        .fab {
+            position: absolute;
+            bottom: 110px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            font-size: 28px;
+            font-weight: 300;
+            cursor: pointer;
+            z-index: 20;
+        }
+        
+        /* 底部导航栏 */
+        .bottom-nav {
+            height: 90px;
+            background: rgba(20, 20, 20, 0.6); /* 深色半透明底 */
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 20;
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 11px;
+            cursor: pointer;
+            width: 60px;
+        }
+
+        .nav-item.active {
+            color: #fff;
+        }
+
+        .nav-icon {
+            width: 40px;
+            height: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 2px;
+            font-size: 20px;
+            filter: drop-shadow(0 0 8px rgba(255,255,255,0.2));
+        }
+
+        .nav-item.active .nav-icon {
+            /* 激活态不需要背景块，而是发光效果 */
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+        
+        .nav-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="mobile-frame">
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;">
+                <span>Signal</span>
+                <span>Wifi</span>
+                <span>Battery</span>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content">
+            <!-- 动态流体背景层 -->
+            <div class="fluid-bg"></div>
+
+            <!-- 搜索栏 -->
+            <div class="search-section">
+                <div class="search-bar">
+                    <span class="search-icon">🔍</span>
+                    <span>搜索收藏内容...</span>
+                </div>
+            </div>
+
+            <!-- 列表 -->
+            <div class="list-container">
+                
+                <!-- Card 1 -->
+                <div class="card">
+                    <div class="card-icon-container">
+                        ☕
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <span class="card-title">取餐码</span>
+                            <span class="card-time">09:30</span>
+                        </div>
+                        <div class="card-body">
+                            A120<br>瑞幸咖啡 (科技园店)<br>冰美式 - 不加糖
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn" title="复制">📋</button>
+                            <button class="action-btn" title="编辑">✏️</button>
+                            <button class="action-btn" title="Pin">📌</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="card">
+                    <div class="card-icon-container">
+                        📦
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <span class="card-title">取件码</span>
+                            <span class="card-time">昨天</span>
+                        </div>
+                        <div class="card-body">
+                            5-8-2011<br>菜鸟驿站 (幸福小区)<br>顺丰速运
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn">📋</button>
+                            <button class="action-btn">✏️</button>
+                            <button class="action-btn">📌</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="card">
+                    <div class="card-icon-container">
+                        🚄
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <span class="card-title">火车票</span>
+                            <span class="card-time">12-15</span>
+                        </div>
+                        <div class="card-body">
+                            G1024 北京南 -> 上海虹桥<br>08车 12F<br>检票口: 15B
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn">📋</button>
+                            <button class="action-btn">✏️</button>
+                            <button class="action-btn">📌</button>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Card 4 -->
+                 <div class="card">
+                    <div class="card-icon-container">
+                        📄
+                    </div>
+                    <div class="card-content">
+                        <div class="card-header">
+                            <span class="card-title">识别结果</span>
+                            <span class="card-time">12-10</span>
+                        </div>
+                        <div class="card-body">
+                            会议纪要：<br>1. 确认下周发布版本 v1.2<br>2. UI 风格统一调整为圆角
+                        </div>
+                        <div class="action-row">
+                            <button class="action-btn">📋</button>
+                            <button class="action-btn">✏️</button>
+                            <button class="action-btn">📌</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- FAB -->
+        <div class="fab">
+            +
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active">
+                <div class="nav-icon">❤️</div>
+                <span>收藏</span>
+            </div>
+            <div class="nav-item">
+                <div class="nav-icon">🧭</div>
+                <span>广场</span>
+            </div>
+            <div class="nav-item">
+                <div class="nav-icon">👤</div>
+                <span>我的</span>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
