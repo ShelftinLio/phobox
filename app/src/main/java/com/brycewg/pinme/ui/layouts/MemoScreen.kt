@@ -12,6 +12,9 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import org.json.JSONArray
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,11 +32,18 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -68,13 +79,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import com.brycewg.pinme.db.DatabaseProvider
 import com.brycewg.pinme.db.ExtractEntity
+import com.brycewg.pinme.extract.ExtractWorkflow
+import com.brycewg.pinme.ui.components.DailyDigestHeader
+import com.brycewg.pinme.ui.components.DigestHistorySheet
 import com.brycewg.pinme.ui.components.EditRecordDialog
-import com.brycewg.pinme.ui.components.ExpandableFAB
 import com.brycewg.pinme.ui.components.LocalAddRecordActions
 import com.brycewg.pinme.ui.components.ManualAddDialog
+import com.brycewg.pinme.ui.components.QuickCaptureSheet
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
 import kotlin.math.roundToInt
 
 private const val PAGE_SIZE = 10
@@ -87,12 +104,23 @@ fun MemoScreen(onItemClick: (ExtractEntity) -> Unit) {
     val actions = LocalAddRecordActions.current
 
     // FAB 和对话框状态
-    var fabExpanded by remember { mutableStateOf(false) }
-    var showManualDialog by remember { mutableStateOf(false) }
+    var showQuickCaptureSheet by remember { mutableStateOf(false) }
+    var showDigestHistorySheet by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ExtractEntity?>(null) }
     
     // 搜索状态
     var searchQuery by remember { mutableStateOf("") }
+
+    // 每日简报状态
+    val today = remember {
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+    val dailyDigest by dao.getTodayDailyDigestFlow(today).collectAsState(initial = null)
 
     // 分页状态
     val extracts = remember { mutableStateListOf<ExtractEntity>() }
@@ -158,10 +186,13 @@ fun MemoScreen(onItemClick: (ExtractEntity) -> Unit) {
             }
     }
     
-    // 过滤列表：只显示 category="memo"
+    // 过滤列表：只显示 category="memo" 且 source != "daily_digest"
     val filteredExtracts by remember(searchQuery) {
         derivedStateOf {
-            val baseList = extracts.filter { it.category.equals("memo", ignoreCase = true) }
+            val baseList = extracts.filter { 
+                it.category.equals("memo", ignoreCase = true) && 
+                it.source != "daily_digest" // 过滤掉日报，避免混在流中
+            }
             if (searchQuery.isBlank()) {
                 baseList
             } else {
@@ -218,24 +249,24 @@ fun MemoScreen(onItemClick: (ExtractEntity) -> Unit) {
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("搜索闪记内容...", color = Color.Black.copy(alpha = 0.5f)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.Black.copy(alpha = 0.5f)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White.copy(alpha = 0.4f),
-                        unfocusedContainerColor = Color.White.copy(alpha = 0.4f),
-                        disabledContainerColor = Color.White.copy(alpha = 0.3f),
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = Color.Black,
-                        unfocusedTextColor = Color.Black,
-                    ),
-                    singleLine = true
-                )
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("搜索闪记内容...", color = Color.Black.copy(alpha = 0.5f)) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.Black.copy(alpha = 0.5f)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.White.copy(alpha = 0.4f),
+                            unfocusedContainerColor = Color.White.copy(alpha = 0.4f),
+                            disabledContainerColor = Color.White.copy(alpha = 0.3f),
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                            focusedTextColor = Color.Black,
+                            unfocusedTextColor = Color.Black,
+                        ),
+                        singleLine = true
+                    )
             }
 
             // 列表内容
@@ -246,6 +277,47 @@ fun MemoScreen(onItemClick: (ExtractEntity) -> Unit) {
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp) // 增加间距
             ) {
+                // 顶部：每日简报 Header (仅在第一页且无搜索时显示)
+                if (currentPage <= 1 && searchQuery.isBlank()) {
+                    item {
+                        DailyDigestHeader(
+                            digest = dailyDigest,
+                            onGenerate = {
+                                scope.launch {
+                                    Toast.makeText(context, "正在生成每日简报...", Toast.LENGTH_SHORT).show()
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            ExtractWorkflow(context).generateDailySummary()
+                                        }
+                                        Toast.makeText(context, "每日简报已生成", Toast.LENGTH_SHORT).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, e.message ?: "生成失败", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            onClick = {
+                                dailyDigest?.let { onItemClick(it) }
+                            },
+                            onRefresh = {
+                                scope.launch {
+                                    Toast.makeText(context, "正在重新生成简报...", Toast.LENGTH_SHORT).show()
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            ExtractWorkflow(context).generateDailySummary()
+                                        }
+                                        Toast.makeText(context, "每日简报已更新", Toast.LENGTH_SHORT).show()
+                                    } catch (e: Exception) {
+                                        Toast.makeText(context, e.message ?: "更新失败", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            onHistory = {
+                                showDigestHistorySheet = true
+                            }
+                        )
+                    }
+                }
+
                 if (filteredExtracts.isEmpty() && !isLoading) {
                     item {
                         Surface(
@@ -302,35 +374,40 @@ fun MemoScreen(onItemClick: (ExtractEntity) -> Unit) {
             }
         }
 
-        // 悬浮操作按钮
-        ExpandableFAB(
-            expanded = fabExpanded,
-            onExpandChange = { fabExpanded = it },
-            onManualClick = {
-                fabExpanded = false
-                showManualDialog = true
-            },
-            onImageClick = {
-                fabExpanded = false
-                actions?.onPickImage?.invoke()
-            },
-            onCameraClick = {
-                fabExpanded = false
-                actions?.onTakePhoto?.invoke()
-            },
+        // 悬浮操作按钮 (Quick Capture)
+        FloatingActionButton(
+            onClick = { showQuickCaptureSheet = true },
+            containerColor = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = "添加闪记")
+        }
+    }
+
+    // 历史简报面板
+    if (showDigestHistorySheet) {
+        DigestHistorySheet(
+            onDismiss = { showDigestHistorySheet = false },
+            onItemClick = onItemClick
         )
     }
 
-    // 手动添加对话框
-    if (showManualDialog) {
-        ManualAddDialog(
-            onDismiss = { showManualDialog = false },
-            onConfirm = { title, content, emoji ->
-                actions?.onManualAdd?.invoke(title, content, emoji)
-                showManualDialog = false
+    // 快速捕获面板
+    if (showQuickCaptureSheet) {
+        QuickCaptureSheet(
+            onDismiss = { showQuickCaptureSheet = false },
+            onSend = { content ->
+                actions?.onQuickMemo?.invoke(content)
+            },
+            onCamera = {
+                showQuickCaptureSheet = false
+                actions?.onTakePhoto?.invoke()
+            },
+            onGallery = {
+                showQuickCaptureSheet = false
+                actions?.onPickImage?.invoke()
             }
         )
     }
@@ -357,11 +434,24 @@ private enum class MemoCardSwipeState {
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     val time = DateFormat.format("MM-dd HH:mm", item.createdAtMillis).toString()
     val shape = RoundedCornerShape(24.dp) // 更圆润
+    
+    // 解析标签
+    val tags = remember(item.tags) {
+        try {
+            if (item.tags.isNullOrBlank()) emptyList()
+            else {
+                val jsonArray = JSONArray(item.tags)
+                List(jsonArray.length()) { jsonArray.getString(it) }
+            }
+        } catch (e: Exception) {
+            emptyList<String>()
+        }
+    }
     
     // 侧滑删除状态
     val density = LocalDensity.current
@@ -457,6 +547,35 @@ private fun MemoCard(item: ExtractEntity, onClick: () -> Unit, onEdit: () -> Uni
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
+                }
+                
+                // 标签展示
+                if (tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        tags.take(3).forEach { tag ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFF0F2F5),
+                                modifier = Modifier.height(24.dp),
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 8.dp)
+                                ) {
+                                    Text(
+                                        text = "#$tag",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.Gray
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 
                 // 隐藏内容预览，保持界面整洁

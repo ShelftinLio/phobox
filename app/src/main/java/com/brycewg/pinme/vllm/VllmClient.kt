@@ -17,6 +17,37 @@ class VllmClient(
         .writeTimeout(90, TimeUnit.SECONDS)
         .build()
 ) {
+    private fun extractMessageContent(message: JSONObject): String {
+        val contentAny = message.opt("content")
+        if (contentAny is String) {
+            return contentAny.trim()
+        }
+        if (contentAny is JSONArray) {
+            val sb = StringBuilder()
+            for (i in 0 until contentAny.length()) {
+                val part = contentAny.opt(i)
+                when (part) {
+                    is JSONObject -> {
+                        val type = part.optString("type", "")
+                        val text = part.optString("text", "")
+                        if (type == "text" && text.isNotBlank()) {
+                            sb.append(text)
+                        } else if (text.isNotBlank()) {
+                            sb.append(text)
+                        }
+                    }
+                    is String -> {
+                        if (part.isNotBlank()) {
+                            sb.append(part)
+                        }
+                    }
+                }
+            }
+            return sb.toString().trim()
+        }
+        return ""
+    }
+
     suspend fun chatCompletionWithImage(
         baseUrl: String,
         apiKey: String?,
@@ -25,9 +56,15 @@ class VllmClient(
         userPrompt: String,
         imageBase64: String,
         temperature: Double = 0.1,
-        maxTokens: Int = 256
+        maxTokens: Int = 512
     ): String = withContext(Dispatchers.IO) {
         val url = buildChatCompletionsUrl(baseUrl)
+        val effectiveMaxTokens = if (model.lowercase().contains("glm-4v-plus")) {
+            // plus 系列更倾向生成更长的文本，提升 token 预算以保证分点输出
+            maxTokens.coerceAtLeast(1024)
+        } else {
+            maxTokens
+        }
         val bodyJson = JSONObject().apply {
             put("model", model)
             put(
@@ -45,21 +82,22 @@ class VllmClient(
                             put(
                                 "content",
                                 JSONArray()
-                                    .put(
-                                        JSONObject().apply {
-                                            put("type", "text")
-                                            put("text", userPrompt)
-                                        }
-                                    )
+                                    // GLM-4V 建议将图片放在文本前，提升视觉指令遵循度
                                     .put(
                                         JSONObject().apply {
                                             put("type", "image_url")
                                             put(
                                                 "image_url",
                                                 JSONObject().apply {
-                                                    put("url", "data:image/png;base64,$imageBase64")
+                                                    put("url", "data:image/jpeg;base64,$imageBase64")
                                                 }
                                             )
+                                        }
+                                    )
+                                    .put(
+                                        JSONObject().apply {
+                                            put("type", "text")
+                                            put("text", userPrompt)
                                         }
                                     )
                             )
@@ -67,7 +105,9 @@ class VllmClient(
                     )
             )
             put("temperature", temperature)
-            put("max_tokens", maxTokens)
+            put("max_tokens", effectiveMaxTokens)
+            // 强制 JSON 输出，提升不同模型的一致性
+            put("response_format", JSONObject().apply { put("type", "json_object") })
         }
 
         val requestBody = bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
@@ -88,11 +128,8 @@ class VllmClient(
             }
 
             val json = JSONObject(responseBody)
-            val content = json
-                .getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .optString("content", "")
+            val message = json.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            val content = extractMessageContent(message)
             if (content.isBlank()) {
                 throw IllegalStateException("vLLM返回空内容")
             }
@@ -107,9 +144,14 @@ class VllmClient(
         systemPrompt: String,
         userPrompt: String,
         temperature: Double = 0.1,
-        maxTokens: Int = 256
+        maxTokens: Int = 512
     ): String = withContext(Dispatchers.IO) {
         val url = buildChatCompletionsUrl(baseUrl)
+        val effectiveMaxTokens = if (model.lowercase().contains("glm-4v-plus")) {
+            maxTokens.coerceAtLeast(1024)
+        } else {
+            maxTokens
+        }
         val bodyJson = JSONObject().apply {
             put("model", model)
             put(
@@ -129,7 +171,8 @@ class VllmClient(
                     )
             )
             put("temperature", temperature)
-            put("max_tokens", maxTokens)
+            put("max_tokens", effectiveMaxTokens)
+            put("response_format", JSONObject().apply { put("type", "json_object") })
         }
 
         val requestBody = bodyJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType())
@@ -150,11 +193,8 @@ class VllmClient(
             }
 
             val json = JSONObject(responseBody)
-            val content = json
-                .getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .optString("content", "")
+            val message = json.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            val content = extractMessageContent(message)
             if (content.isBlank()) {
                 throw IllegalStateException("vLLM返回空内容")
             }
@@ -201,10 +241,12 @@ class VllmClient(
             }
 
             val json = JSONObject(responseBody)
-            json.getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .optString("content", "")
+            val message = json.getJSONArray("choices").getJSONObject(0).getJSONObject("message")
+            val content = extractMessageContent(message)
+            if (content.isBlank()) {
+                throw IllegalStateException("测试连接返回空内容")
+            }
+            content
         }
     }
 

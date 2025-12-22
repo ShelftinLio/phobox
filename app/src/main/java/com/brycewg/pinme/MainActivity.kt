@@ -140,6 +140,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onTakePhoto = {
                         requestCameraPermissionAndLaunch()
+                    },
+                    onQuickMemo = { content ->
+                        saveQuickMemo(content)
                     }
                 )
             }
@@ -295,6 +298,60 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(
                     this@MainActivity,
                     "添加失败：${e.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    // 保存速记
+    private fun saveQuickMemo(content: String) {
+        lifecycleScope.launch {
+            Toast.makeText(this@MainActivity, "正在保存速记...", Toast.LENGTH_SHORT).show()
+            try {
+                // 1. 尝试 AI 提取信息
+                val parsed = withContext(Dispatchers.IO) {
+                    try {
+                        ExtractWorkflow(this@MainActivity).extractFromText(content)
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        null
+                    }
+                }
+
+                // 2. 准备数据
+                // 如果 AI 提取了标题则使用，否则使用内容前 15 个字
+                val title = parsed?.title?.takeIf { it != "识别结果" } ?: run {
+                    val preview = content.trim().replace("\n", " ").take(15)
+                    if (content.length > 15) "$preview..." else preview
+                }
+                
+                // 强制设为 memo 类型
+                val entity = ExtractEntity(
+                    title = title,
+                    content = content,
+                    emoji = parsed?.emoji ?: "📝",
+                    category = "memo",
+                    shortTitle = parsed?.shortTitle,
+                    summary = parsed?.summary,
+                    tags = parsed?.tags?.let { org.json.JSONArray(it).toString() },
+                    source = "quick_memo",
+                    rawModelOutput = "",
+                    createdAtMillis = System.currentTimeMillis()
+                )
+
+                // 3. 保存
+                withContext(Dispatchers.IO) {
+                    DatabaseProvider.dao().insertExtract(entity)
+                }
+                
+                Toast.makeText(this@MainActivity, "速记已保存", Toast.LENGTH_SHORT).show()
+                PinMeWidget.updateWidgetContent(this@MainActivity)
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "保存失败：${e.message}",
                     Toast.LENGTH_SHORT
                 ).show()
             }

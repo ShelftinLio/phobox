@@ -14,6 +14,9 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import org.json.JSONArray
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -393,7 +396,7 @@ private enum class ExtractCardSwipeState {
 }
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 private fun ExtractCard(
     item: ExtractEntity,
     emoji: String?,
@@ -406,6 +409,19 @@ private fun ExtractCard(
     val time = DateFormat.format("MM-dd HH:mm", item.createdAtMillis).toString()
     val pinTimeText = DateFormat.format("HH:mm", item.createdAtMillis).toString()
     val shape = RoundedCornerShape(20.dp) // 更圆润的角
+    
+    // 解析标签
+    val tags = remember(item.tags) {
+        try {
+            if (item.tags.isNullOrBlank()) emptyList()
+            else {
+                val jsonArray = JSONArray(item.tags)
+                List(jsonArray.length()) { jsonArray.getString(it) }
+            }
+        } catch (e: Exception) {
+            emptyList<String>()
+        }
+    }
     
     // 侧滑删除状态
     val density = LocalDensity.current
@@ -508,6 +524,35 @@ private fun ExtractCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
+                    }
+
+                    // 标签展示
+                    if (tags.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            tags.take(3).forEach { tag ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFF0F2F5),
+                                    modifier = Modifier.height(24.dp),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = "#$tag",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.Gray
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // 隐藏内容预览，保持界面整洁

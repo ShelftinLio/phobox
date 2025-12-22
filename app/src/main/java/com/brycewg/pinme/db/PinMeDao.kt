@@ -34,6 +34,9 @@ abstract class PinMeDao {
     @Query("UPDATE extract SET title = :title, content = :content, emoji = :emoji WHERE id = :id")
     abstract suspend fun updateExtract(id: Long, title: String, content: String, emoji: String?)
 
+    @Query("UPDATE extract SET content = :content WHERE id = :id")
+    abstract suspend fun updateExtractContent(id: Long, content: String)
+
     @Query("SELECT * FROM extract ORDER BY createdAtMillis DESC LIMIT :limit")
     abstract fun getLatestExtractsFlow(limit: Int): Flow<List<ExtractEntity>>
 
@@ -51,6 +54,20 @@ abstract class PinMeDao {
 
     @Query("SELECT * FROM extract ORDER BY createdAtMillis DESC LIMIT :limit OFFSET :offset")
     abstract suspend fun getExtractsWithOffset(limit: Int, offset: Int): List<ExtractEntity>
+
+    @Query("SELECT * FROM extract WHERE createdAtMillis >= :timestamp ORDER BY createdAtMillis ASC")
+    abstract suspend fun getExtractsAfter(timestamp: Long): List<ExtractEntity>
+
+    @Query("SELECT * FROM extract WHERE id = :id LIMIT 1")
+    abstract fun getExtractByIdFlow(id: Long): Flow<ExtractEntity?>
+    @Query("SELECT * FROM extract WHERE source = 'daily_digest' AND createdAtMillis >= :timestamp ORDER BY createdAtMillis DESC LIMIT 1")
+    abstract fun getTodayDailyDigestFlow(timestamp: Long): Flow<ExtractEntity?>
+
+    @Query("SELECT * FROM extract WHERE source = 'daily_digest' ORDER BY createdAtMillis DESC")
+    abstract fun getAllDailyDigestsFlow(): Flow<List<ExtractEntity>>
+
+    @Query("DELETE FROM extract WHERE source = 'daily_digest' AND createdAtMillis >= :timestamp")
+    abstract suspend fun deleteDailyDigestForDay(timestamp: Long)
 
     @Query("DELETE FROM extract WHERE id IN (SELECT id FROM extract ORDER BY createdAtMillis ASC LIMIT :deleteCount)")
     abstract suspend fun deleteOldestExtracts(deleteCount: Int)

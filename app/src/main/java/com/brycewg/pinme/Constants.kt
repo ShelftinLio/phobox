@@ -5,8 +5,8 @@ object Constants {
     const val PREF_LIVE_CAPSULE_BG_COLOR = "live_capsule_bg_color"
 
     // 历史记录配置
-    const val PREF_MAX_HISTORY_COUNT = "max_history_count"  // 最大历史记录数量 (1-20)
-    const val DEFAULT_MAX_HISTORY_COUNT = 20                // 默认最大历史记录数量
+    const val PREF_MAX_HISTORY_COUNT = "max_history_count"  // 最大历史记录数量 (1-500)
+    const val DEFAULT_MAX_HISTORY_COUNT = 500               // 默认最大历史记录数量
 
     // 截图压缩配置
     const val SCREENSHOT_MAX_WIDTH = 1080                 // 截图最大宽度（按比例缩放）

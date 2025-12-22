@@ -66,7 +66,8 @@ import kotlinx.coroutines.launch
 data class AddRecordActions(
     val onManualAdd: (title: String, content: String, emoji: String?) -> Unit,
     val onPickImage: () -> Unit,
-    val onTakePhoto: () -> Unit
+    val onTakePhoto: () -> Unit,
+    val onQuickMemo: (content: String) -> Unit = {}
 )
 
 /**

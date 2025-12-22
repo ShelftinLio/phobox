@@ -676,8 +676,8 @@ fun AppSettings() {
                             dao.trimExtractsToLimit(newValue.toInt())
                         }
                     },
-                    valueRange = 1f..20f,
-                    steps = 18,
+                    valueRange = 1f..500f,
+                    steps = 499,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(

@@ -21,6 +21,7 @@ data class ExtractEntity(
     val url: String? = null,       // 原文链接
     val shortTitle: String? = null,// 简短标题，用于实况通知 (max 6-8 chars)
     val summary: String? = null,   // AI 生成的详细摘要
+    val tags: String? = null,      // AI 生成的标签列表 (JSON String)
     val source: String = "screen",
     val rawModelOutput: String = "",
     val createdAtMillis: Long
